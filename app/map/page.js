@@ -67,6 +67,24 @@ function MapPage() {
   const proTier = user?.publicMetadata?.shipmap_tier;
   const isIndividualPro = proTier === "pro" || proTier === "lifetime";
 
+  // Purchases are matched to the account by email. Ask the server to look in Stripe
+  // after sign-in (at most once a day), so anyone who paid gets Pro switched on even
+  // if the payment notice was missed or they paid before making an account.
+  useEffect(() => {
+    if (!isSignedIn || !user) return;
+    if (user.publicMetadata?.shipmap_tier === "lifetime") return;
+    const key = `swm_sync_${user.id}`;
+    let last = 0;
+    try { last = Number(localStorage.getItem(key) || 0); } catch (e) {}
+    if (Date.now() - last < 24 * 60 * 60 * 1000) return;
+    try { localStorage.setItem(key, String(Date.now())); } catch (e) {}
+    fetch("/api/sync-pro", { method: "POST" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && d.changed) user.reload(); })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSignedIn, user?.id]);
+
   // SimulationMaps bundle check — grants Pro if user's email has an active bundle
   const { active: isBundle } = useBundleCheck(user?.primaryEmailAddress?.emailAddress);
   const isPro = isIndividualPro || isBundle;
