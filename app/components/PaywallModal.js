@@ -2,6 +2,7 @@
 import { useUser, SignInButton } from "@clerk/nextjs";
 import { useBundleCheck } from "../../lib/useBundleCheck";
 import { useEffect } from "react";
+import RestorePurchase from "./RestorePurchase";
 
 const SIMMAPS_BUNDLE_URL = "https://www.simulationmaps.com/#bundle";
 
@@ -204,6 +205,7 @@ export default function PaywallModal({ feature, onClose }) {
                 </span>
               ))}
           </div>
+          <RestorePurchase style={{ color: "#888" }} />
         </div>
       </div>
     </div>

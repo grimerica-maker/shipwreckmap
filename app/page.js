@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { useBundleCheck } from "../lib/useBundleCheck";
@@ -41,11 +41,27 @@ export default function Home() {
       .catch(() => {});
   }, []);
 
+  // The full list is 87,000 wrecks. Fetch it only when the table is about to
+  // scroll into view, not on every visit to the landing page.
+  const wrecksSectionRef = useRef(null);
   useEffect(() => {
-    fetch("/api/engine/wrecks/all")
-      .then(r => r.json())
-      .then(d => { if (d.features) setWrecks(d.features); })
-      .catch(() => {});
+    const el = wrecksSectionRef.current;
+    if (!el) return;
+    let started = false;
+    const load = () => {
+      if (started) return;
+      started = true;
+      fetch("/api/engine/wrecks/all")
+        .then(r => r.json())
+        .then(d => { if (d.features) setWrecks(d.features); })
+        .catch(() => {});
+    };
+    if (!("IntersectionObserver" in window)) { load(); return; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some(e => e.isIntersecting)) { load(); io.disconnect(); }
+    }, { rootMargin: "600px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   useEffect(() => {
@@ -218,7 +234,7 @@ export default function Home() {
       </div>
 
       {/* ═══ WRECK DATABASE ═══ */}
-      <div id="wrecks" style={{ maxWidth: 1100, margin: "0 auto", padding: "60px 20px 80px" }}>
+      <div id="wrecks" ref={wrecksSectionRef} style={{ maxWidth: 1100, margin: "0 auto", padding: "60px 20px 80px" }}>
         <div style={{
           fontSize: 11, textTransform: "uppercase", letterSpacing: "4px",
           color: "#2a5a7a", marginBottom: 12, textAlign: "center",
