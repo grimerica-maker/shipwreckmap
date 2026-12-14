@@ -5,6 +5,7 @@ import { useUser } from "@clerk/nextjs";
 import { useBundleCheck } from "../lib/useBundleCheck";
 import { loadAllWrecks } from "../lib/loadWrecks";
 import HousePromo from "./components/HousePromo";
+import EmailSignup from "./components/EmailSignup";
 
 const NOTABLE = [
   { name: "RMS Titanic", date: "1912-04-15", lat: 41.726, lng: -49.948, depth: 3784, cause: "Iceberg collision", dead: 1517 },
@@ -422,6 +423,7 @@ export default function Home() {
       {/* From the same makers: the What If Earth channel and the audiobook */}
       <div style={{ maxWidth: 560, margin: "0 auto", padding: "0 20px 40px" }}>
         <HousePromo accent="#38bdf8" />
+        <div style={{ marginTop: 22 }}><EmailSignup /></div>
       </div>
 
       {/* ═══ FOOTER ═══ */}
