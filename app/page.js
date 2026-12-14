@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
 import { useBundleCheck } from "../lib/useBundleCheck";
 import { loadAllWrecks } from "../lib/loadWrecks";
@@ -117,10 +118,15 @@ export default function Home() {
         }} />
 
         <div style={{ position: "relative", zIndex: 1, maxWidth: 800 }}>
-          <img src="/logo.png" alt="ShipwreckMap.ca" style={{
-            width: "clamp(180px, 30vw, 320px)", height: "auto", marginBottom: 24,
-            filter: "drop-shadow(0 12px 40px rgba(0,0,0,0.7))",
-          }} />
+          {/* The logo is the first big thing a phone paints. The original file is 471 KB;
+              this serves a copy sized for the screen, asks for it first, and reserves
+              its space so nothing jumps when it arrives. */}
+          <Image src="/logo.png" alt="ShipwreckMap.ca" width={600} height={792} priority
+            sizes="(max-width: 600px) 180px, (max-width: 1066px) 30vw, 320px"
+            style={{
+              width: "clamp(180px, 30vw, 320px)", height: "auto", marginBottom: 24,
+              filter: "drop-shadow(0 12px 40px rgba(0,0,0,0.7))",
+            }} />
 
           {stats && (
             <div style={{
