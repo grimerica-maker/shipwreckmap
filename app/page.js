@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { useBundleCheck } from "../lib/useBundleCheck";
 import { loadAllWrecks } from "../lib/loadWrecks";
+import HousePromo from "./components/HousePromo";
 
 const NOTABLE = [
   { name: "RMS Titanic", date: "1912-04-15", lat: 41.726, lng: -49.948, depth: 3784, cause: "Iceberg collision", dead: 1517 },
@@ -416,6 +417,11 @@ export default function Home() {
             </div>
           </div>
         </a>
+      </div>
+
+      {/* From the same makers: the What If Earth channel and the audiobook */}
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "0 20px 40px" }}>
+        <HousePromo accent="#38bdf8" />
       </div>
 
       {/* ═══ FOOTER ═══ */}
