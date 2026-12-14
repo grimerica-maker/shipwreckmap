@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { useBundleCheck } from "../lib/useBundleCheck";
+import { loadAllWrecks } from "../lib/loadWrecks";
 
 const NOTABLE = [
   { name: "RMS Titanic", date: "1912-04-15", lat: 41.726, lng: -49.948, depth: 3784, cause: "Iceberg collision", dead: 1517 },
@@ -51,8 +52,7 @@ export default function Home() {
     const load = () => {
       if (started) return;
       started = true;
-      fetch("/api/engine/wrecks/all")
-        .then(r => r.json())
+      loadAllWrecks()
         .then(d => { if (d.features) setWrecks(d.features); })
         .catch(() => {});
     };

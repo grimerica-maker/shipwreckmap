@@ -6,6 +6,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import PaywallModal from "../components/PaywallModal";
 import { useBundleCheck } from "../../lib/useBundleCheck";
+import { loadAllWrecks } from "../../lib/loadWrecks";
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 const API_BASE = "/api/engine";
@@ -272,8 +273,7 @@ function MapPage() {
   // ─── Wrecks Layer ─────────────────────────────────────
   const loadWrecks = async () => {
     try {
-      const res = await fetch(`${API_BASE}/wrecks/all`);
-      const data = await res.json();
+      const data = await loadAllWrecks(API_BASE);
 
       // Assign color to each feature
       data.features.forEach((f) => {
