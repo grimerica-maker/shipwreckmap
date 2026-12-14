@@ -1,8 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
 import { useBundleCheck } from "../lib/useBundleCheck";
+import { loadAllWrecks } from "../lib/loadWrecks";
+import HousePromo from "./components/HousePromo";
+import EmailSignup from "./components/EmailSignup";
 
 const NOTABLE = [
   { name: "RMS Titanic", date: "1912-04-15", lat: 41.726, lng: -49.948, depth: 3784, cause: "Iceberg collision", dead: 1517 },
@@ -41,11 +45,26 @@ export default function Home() {
       .catch(() => {});
   }, []);
 
+  // The full list is 87,000 wrecks. Fetch it only when the table is about to
+  // scroll into view, not on every visit to the landing page.
+  const wrecksSectionRef = useRef(null);
   useEffect(() => {
-    fetch("/api/engine/wrecks/all")
-      .then(r => r.json())
-      .then(d => { if (d.features) setWrecks(d.features); })
-      .catch(() => {});
+    const el = wrecksSectionRef.current;
+    if (!el) return;
+    let started = false;
+    const load = () => {
+      if (started) return;
+      started = true;
+      loadAllWrecks()
+        .then(d => { if (d.features) setWrecks(d.features); })
+        .catch(() => {});
+    };
+    if (!("IntersectionObserver" in window)) { load(); return; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some(e => e.isIntersecting)) { load(); io.disconnect(); }
+    }, { rootMargin: "600px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   useEffect(() => {
@@ -99,10 +118,15 @@ export default function Home() {
         }} />
 
         <div style={{ position: "relative", zIndex: 1, maxWidth: 800 }}>
-          <img src="/logo.png" alt="ShipwreckMap.ca" style={{
-            width: "clamp(180px, 30vw, 320px)", height: "auto", marginBottom: 24,
-            filter: "drop-shadow(0 12px 40px rgba(0,0,0,0.7))",
-          }} />
+          {/* The logo is the first big thing a phone paints. The original file is 471 KB;
+              this serves a copy sized for the screen, asks for it first, and reserves
+              its space so nothing jumps when it arrives. */}
+          <Image src="/logo.png" alt="ShipwreckMap.ca" width={600} height={792} priority
+            sizes="(max-width: 600px) 180px, (max-width: 1066px) 30vw, 320px"
+            style={{
+              width: "clamp(180px, 30vw, 320px)", height: "auto", marginBottom: 24,
+              filter: "drop-shadow(0 12px 40px rgba(0,0,0,0.7))",
+            }} />
 
           {stats && (
             <div style={{
@@ -218,7 +242,7 @@ export default function Home() {
       </div>
 
       {/* ═══ WRECK DATABASE ═══ */}
-      <div id="wrecks" style={{ maxWidth: 1100, margin: "0 auto", padding: "60px 20px 80px" }}>
+      <div id="wrecks" ref={wrecksSectionRef} style={{ maxWidth: 1100, margin: "0 auto", padding: "60px 20px 80px" }}>
         <div style={{
           fontSize: 11, textTransform: "uppercase", letterSpacing: "4px",
           color: "#2a5a7a", marginBottom: 12, textAlign: "center",
@@ -402,6 +426,12 @@ export default function Home() {
         </a>
       </div>
 
+      {/* From the same makers: the What If Earth channel and the audiobook */}
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "0 20px 40px" }}>
+        <HousePromo accent="#38bdf8" />
+        <div style={{ marginTop: 22 }}><EmailSignup /></div>
+      </div>
+
       {/* ═══ FOOTER ═══ */}
       <div style={{
         textAlign: "center", padding: "24px 20px",
@@ -411,6 +441,7 @@ export default function Home() {
         <div style={{ marginBottom: 8 }}>© 2026 ShipwreckMap.ca · Data: UKHO/EMODnet · NOAA · Wikidata · OSM · AISStream</div>
         <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
           <a href="https://x.com/grimerica" style={{ color: "#5a9abf", textDecoration: "none", fontWeight: 600 }}>𝕏 @grimerica</a>
+          <Link href="/wreck" style={{ color: "#5a9abf", textDecoration: "none", fontWeight: 600 }}>Famous wrecks</Link>
           <a href="https://disastermap.ca" style={{ color: "#3a5a7a", textDecoration: "none" }}>DisasterMap</a>
           <a href="https://volcanosim.com" style={{ color: "#3a5a7a", textDecoration: "none" }}>VolcanoSim</a>
           <a href="https://ufomap.ca" style={{ color: "#3a5a7a", textDecoration: "none" }}>UFOMAP</a>

@@ -6,6 +6,8 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import PaywallModal from "../components/PaywallModal";
 import { useBundleCheck } from "../../lib/useBundleCheck";
+import { loadAllWrecks } from "../../lib/loadWrecks";
+import { FAMOUS_WRECKS } from "../../lib/famousWrecks";
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 const API_BASE = "/api/engine";
@@ -67,6 +69,8 @@ function MapPage() {
   const proTier = user?.publicMetadata?.shipmap_tier;
   const isIndividualPro = proTier === "pro" || proTier === "lifetime";
 
+  // Purchases (ShipwreckMap's own and the SimulationMaps bundle) are looked up after
+  // sign-in by useBundleCheck, through /api/sync-pro.
   // SimulationMaps bundle check — grants Pro if user's email has an active bundle
   const { active: isBundle } = useBundleCheck(user?.primaryEmailAddress?.emailAddress);
   const isPro = isIndividualPro || isBundle;
@@ -213,6 +217,32 @@ function MapPage() {
   // ─── Fly to wreck from URL params ─────────────────────
   useEffect(() => {
     if (!mapLoaded || flyToHandledRef.current) return;
+
+    // Famous-wreck pages (/wreck/<slug>) open the map on that wreck for everyone.
+    // Only the short built-in list qualifies, so flying to any other wreck by
+    // link stays a Pro feature.
+    const famous = FAMOUS_WRECKS.find((w) => w.slug === searchParams.get("famous"));
+    if (famous) {
+      flyToHandledRef.current = true;
+      setTimeout(() => {
+        if (!map.current) return;
+        map.current.flyTo({ center: [famous.lng, famous.lat], zoom: famous.zoom || 6, duration: 2500 });
+        setTimeout(() => {
+          if (!map.current) return;
+          const html = `<div style="font-family:'Source Serif 4',Georgia,serif;font-size:13px;color:#ccc;min-width:200px;">
+            <div style="font-size:16px;font-weight:700;color:#e0e0e0;margin-bottom:6px;">${famous.name}</div>
+            <div style="font-size:11px;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">${famous.place} · ${famous.year}</div>
+            <div style="margin-bottom:6px;">${famous.facts[0]}</div>
+            <div>${famous.facts[2]}</div>
+            <div style="margin-top:8px;"><a href="/wreck/${famous.slug}" style="color:#4a90d9;text-decoration:none;font-size:12px;">The short story of this wreck →</a></div>
+          </div>`;
+          new mapboxgl.Popup({ maxWidth: "320px", className: "wreck-popup" })
+            .setLngLat([famous.lng, famous.lat]).setHTML(html).addTo(map.current);
+        }, 2800);
+      }, 1200);
+      return;
+    }
+
     const lat = parseFloat(searchParams.get("lat"));
     const lng = parseFloat(searchParams.get("lng"));
     const wreckName = searchParams.get("wreck");
@@ -270,8 +300,7 @@ function MapPage() {
   // ─── Wrecks Layer ─────────────────────────────────────
   const loadWrecks = async () => {
     try {
-      const res = await fetch(`${API_BASE}/wrecks/all`);
-      const data = await res.json();
+      const data = await loadAllWrecks(API_BASE);
 
       // Assign color to each feature
       data.features.forEach((f) => {
